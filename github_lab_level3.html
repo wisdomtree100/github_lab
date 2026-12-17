@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GitHub 마스터 랩 (Level 3) — 로컬 연동·자동화·도메인</title>
+  <style>
+    :root {
+      --bg: #f3f6f4;
+      --surface: #ffffff;
+      --text: #141e18;
+      --muted: #4f5f55;
+      --line: #d4dfd8;
+      --brand: #156d2a;
+      --brand-light: #e5f5e9;
+      --brand-bright: #22c026;
+      --accent: #0e5a8a;
+      --accent-light: #e6f2fa;
+      --warn: #8a4b08;
+      --warn-light: #fff6e5;
+      --code-bg: #101813;
+      --code-text: #eaf5ec;
+      --shadow: 0 8px 24px rgba(17, 29, 22, 0.06);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 290px 1fr;
+      min-height: 100vh;
+    }
+
+    /* 좌측 고정 사이드바 */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      background: var(--surface);
+      border-right: 1px solid var(--line);
+      padding: 24px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      overflow-y: auto;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .brand-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: var(--brand);
+    }
+
+    .brand-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--brand-bright);
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+      padding-left: 19px;
+    }
+
+    .progress-box {
+      background: var(--brand-light);
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid #c6e6cd;
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--brand);
+      margin-bottom: 8px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #cce7d2;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--brand-bright);
+      transition: width 0.25s ease;
+    }
+
+    .nav-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .nav-link {
+      width: 100%;
+      text-align: left;
+      text-decoration: none;
+      background: transparent;
+      border: 1px solid transparent;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+
+    .nav-link:hover {
+      background: #eff4f1;
+      color: var(--text);
+    }
+
+    .nav-link.active {
+      background: var(--brand-light);
+      color: var(--brand);
+      border-color: #b7e0bf;
+    }
+
+    .nav-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: #e3ebe6;
+      font-size: 0.78rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .nav-link.active .nav-num {
+      background: var(--brand);
+      color: #fff;
+    }
+
+    /* 우측 본문 */
+    .main {
+      padding: 36px 40px 80px;
+      max-width: 920px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .step-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 36px;
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+      display: none;
+    }
+
+    /* 이중 안전장치: JS .active + CSS :target */
+    .step-card.active,
+    .step-card:target {
+      display: block;
+    }
+
+    .badge {
+      display: inline-block;
+      background: var(--brand-light);
+      color: var(--brand);
+      font-size: 0.8rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 99px;
+      margin-bottom: 12px;
+    }
+
+    .badge.blue {
+      background: var(--accent-light);
+      color: var(--accent);
+    }
+
+    .badge.warn {
+      background: var(--warn-light);
+      color: var(--warn);
+    }
+
+    h1, h2 { margin: 0 0 12px; line-height: 1.3; }
+    h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.4rem; }
+
+    p.lead {
+      font-size: 1.02rem;
+      color: var(--muted);
+      margin-top: 0;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin: 18px 0;
+    }
+
+    .info-box {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      background: #f9fbfa;
+    }
+
+    .info-box strong {
+      display: block;
+      color: var(--brand);
+      margin-bottom: 6px;
+    }
+
+    .callout {
+      background: var(--brand-light);
+      border-left: 4px solid var(--brand);
+      padding: 14px 18px;
+      border-radius: 8px;
+      margin: 20px 0;
+      font-size: 0.94rem;
+    }
+
+    .callout.blue {
+      background: var(--accent-light);
+      border-left-color: var(--accent);
+    }
+
+    .callout.warn {
+      background: var(--warn-light);
+      border-left-color: #c97a16;
+    }
+
+    .code-wrap {
+      position: relative;
+      background: var(--code-bg);
+      color: var(--code-text);
+      border-radius: 12px;
+      padding: 18px;
+      margin: 16px 0;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88rem;
+      line-height: 1.55;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: #2b3d32;
+      color: #fff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover { background: var(--brand); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+      font-size: 0.92rem;
+    }
+
+    th, td {
+      border: 1px solid var(--line);
+      padding: 10px 12px;
+      text-align: left;
+    }
+
+    th {
+      background: #f2f7f4;
+      color: var(--brand);
+      font-weight: 700;
+    }
+
+    .checklist {
+      margin-top: 24px;
+      padding-top: 18px;
+      border-top: 1px dashed var(--line);
+    }
+
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .check-item:hover { background: #f3f7f4; }
+
+    .check-item input {
+      width: 18px;
+      height: 18px;
+      margin-top: 3px;
+      accent-color: var(--brand);
+      cursor: pointer;
+    }
+
+    .nav-footer {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 28px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+    }
+
+    .btn {
+      display: inline-block;
+      text-decoration: none;
+      padding: 11px 20px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--brand);
+      color: #fff;
+      border-color: var(--brand);
+    }
+
+    .btn.disabled {
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    @media (max-width: 860px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--line);
+      }
+      .main { padding: 20px 16px 60px; }
+      .step-card { padding: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-top">
+          <span class="brand-dot"></span>
+          <span>GitHub 마스터 랩</span>
+        </div>
+        <div class="brand-sub">Level 3 · 로컬 연동·자동화·도메인</div>
+      </div>
+
+      <div class="progress-box">
+        <div class="progress-label">
+          <span>Level 3 진행률</span>
+          <span id="progressText">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+
+      <ul class="nav-list">
+        <li><a href="#step-0" class="nav-link active" onclick="openStep(0); return false;"><span class="nav-num">0</span>Level 3에서 배울 것</a></li>
+        <li><a href="#step-1" class="nav-link" onclick="openStep(1); return false;"><span class="nav-num">1</span>GitHub Desktop으로 Push</a></li>
+        <li><a href="#step-2" class="nav-link" onclick="openStep(2); return false;"><span class="nav-num">2</span>VS Code 기본 명령 4가지</a></li>
+        <li><a href="#step-3" class="nav-link" onclick="openStep(3); return false;"><span class="nav-num">3</span>.gitignore &amp; 보안 수칙</a></li>
+        <li><a href="#step-4" class="nav-link" onclick="openStep(4); return false;"><span class="nav-num">4</span>GitHub Actions 자동화</a></li>
+        <li><a href="#step-5" class="nav-link" onclick="openStep(5); return false;"><span class="nav-num">5</span>커스텀 도메인 연결하기</a></li>
+        <li><a href="#step-6" class="nav-link" onclick="openStep(6); return false;"><span class="nav-num">6</span>Issues &amp; Releases 관리</a></li>
+        <li><a href="#step-7" class="nav-link" onclick="openStep(7); return false;"><span class="nav-num">7</span>GitHub 마스터 체크리스트</a></li>
+      </ul>
+    </aside>
+
+    <main class="main">
+      <!-- STEP 0 -->
+      <section class="step-card active" id="step-0">
+        <span class="badge blue">Level 3 시작</span>
+        <h1>이제 웹 업로드를 넘어 '진짜 워크플로우'로!</h1>
+        <p class="lead">매번 브라우저에 파일을 드래그해 올리는 대신, <strong>내 컴퓨터에서 저장하자마자 GitHub로 쏘고(Push), 자동 배포까지</strong> 이어지는 프로들의 작업 방식을 익힙니다.</p>
+
+        <div class="grid-2">
+          <div class="info-box">
+            <strong>1. 내 컴퓨터 ↔ GitHub 연결</strong>
+            <b>GitHub Desktop</b>과 <b>VS Code</b>로 파일을 드래그하지 않고 버튼 한 번에 올립니다.
+          </div>
+          <div class="info-box">
+            <strong>2. 절대 올리면 안 되는 것</strong>
+            <b>.gitignore</b> 파일로 API 키, 비밀번호, 임시 파일을 자동으로 걸러냅니다.
+          </div>
+          <div class="info-box">
+            <strong>3. 자동화 로봇(Actions)</strong>
+            저장소에 코드를 올리기만 하면 <b>자동으로 검사·빌드·배포</b>를 돌려주는 워크플로우를 만듭니다.
+          </div>
+          <div class="info-box">
+            <strong>4. 나만의 주소(도메인)</strong>
+            <code>내아이디.github.io</code> 대신 <code>www.mybrand.com</code> 같은 전용 도메인을 연결합니다.
+          </div>
+        </div>
+
+        <div class="nav-footer">
+          <span class="btn disabled">이전</span>
+          <a href="#step-1" class="btn btn-primary" onclick="openStep(1); return false;">다음 단계 →</a>
+        </div>
+      </section>
+
+      <!-- STEP 1 -->
+      <section class="step-card" id="step-1">
+        <span class="badge">1단계 · 노코드 연동</span>
+        <h2>GitHub Desktop으로 내 컴퓨터에서 바로 올리기</h2>
+        <p class="lead">검은 터미널 명령어가 부담스럽다면, 마우스 클릭만으로 Git을 다루는 <strong>GitHub Desktop</strong>이 가장 편합니다.</p>
+
+        <ol>
+          <li>공식 사이트에서 <strong>GitHub Desktop</strong>을 설치하고 GitHub 계정으로 로그인합니다.</li>
+          <li><strong>Clone a repository</strong>를 눌러 GitHub의 내 저장소를 내 컴퓨터 폴더로 복제해 옵니다.</li>
+          <li>내 컴퓨터 폴더의 <code>index.html</code>을 메모장이나 VS Code로 수정하고 저장(<code>Ctrl + S</code>)합니다.</li>
+          <li>GitHub Desktop으로 돌아오면 바뀐 줄이 초록색/빨간색으로 보입니다.</li>
+          <li>왼쪽 아래에 설명을 쓰고 <strong>Commit to main</strong> → 상단 <strong>Push origin</strong> 버튼을 누르면 끝!</li>
+        </ol>
+
+        <div class="callout">
+          <strong>용어 정리:</strong><br>
+          • <b>Clone</b> = GitHub 저장소를 내 컴퓨터로 처음 통째로 내려받기<br>
+          • <b>Pull</b> = 웹에서 바뀐 최신 내용을 내 컴퓨터로 가져오기<br>
+          • <b>Push</b> = 내 컴퓨터에서 고친 내용을 GitHub로 올려보내기
+        </div>
+
+        <div class="checklist">
+          <label class="check-item"><input type="checkbox" class="task-check" onchange="updateBar()"> <span>Clone · Pull · Push의 차이를 명확히 이해했다.</span></label>
+          <label class="check-item"><input type="checkbox" class="task-check" onchange="updateBar()"> <span>GitHub Desktop으로 Commit → Push 흐름을 익혔다.</span></label>
+        </div>
+
+        <div class="nav-footer">
+          <a href="#step-0" class="btn" onclick="openStep(0); return false;">← 이전</a>
+          <a href="#step-2" class="btn btn-primary" onclick="openStep(2); return false;">다음 단계 →</a>
+        </div>
+      </section>
+
+      <!-- STEP 2 -->
+      <section class="step-card" id="step-2">
+        <span class="badge">2단계 · 터미널 핵심</span>
+        <h2>VS Code 터미널 기본 명령어 4가지</h2>
+        <p class="lead">AI 코딩 도구나 VS Code를 쓸 때 아래 4줄만 복사해서 쓰면 어디서든 코드를 올릴 수 있습니다.</p>
+
+        <div class="code-wrap">
+          <button type="button" class="copy-btn" onclick="copyCode('gitCmds', this)">복사</button>
+          <pre id="gitCmds"># 1) 지금 바뀐 파일이 뭔지 확인하기
+git status
+
+# 2) 바뀐 파일을 모두 저장 바구니에 담기
+git add .
+
+# 3) 설명과 함께 최종 저장(커밋)하기
+git commit -m "메인 화면 디자인 수정"
+
+# 4) GitHub로 올려보내기(푸시)
+git push</pre>
+        </div>
+
+        <div class="callout blue">
+          <strong>꿀팁:</strong> VS Code 왼쪽 메뉴의 <b>가지 모양(Source Control)</b> 아이콘을 누르면 위 4줄을 입력하지 않고도 버튼 클릭만으로 <code>Commit</code>과 <code>Sync Changes(Push)</code>를 할 수 있습니다.
+        </div>
+
+        <div class="checklist">
+          <label class="check-item"><input type="checkbox" class="task-check" onchange="updateBar()"> <span><code>status → add → commit → push</code> 4단계 순서를 확인했다.</span></label>
+        </div>
+
+        <div class="nav-footer">
+          <a href="#step-1" class="btn" onclick="openStep(1); return false;">← 이전</a>
+          <a href="#step-3" class="btn btn-primary" onclick="openStep(3); return false;">다음 단계 →</a>
+        </div>
+      </section>
+
+      <!-- STEP 3 -->
+      <section class="step-card" id="step-3">
+        <span class="badge warn">3단계 · 보안 필수</span>
+        <h2><code>.gitignore</code> &amp; 절대 올리면 안 되는 파일</h2>
+        <p class="lead">공개(Public) 저장소는 전 세계 누구나 볼 수 있습니다. <strong>API 키나 비밀번호가 적힌 파일</strong>은 절대 Push 하면 안 됩니다.</p>
+
+        <div class="callout warn">
+          <strong>주의!</strong> OpenAI API 키, 결제 정보, 개인 <code>.env</code> 파일이 공개 저장소에 올라가면 <strong>몇 분 안에 봇이 수집해 악용</strong>할 수 있습니다.
+        </div>
+
+        <p>프로젝트 맨 바깥 폴더에 <strong><code>.gitignore</code></strong>라는 파일을 만들고, 아래 내용을 적어두면 GitHub에 올라가지 않도록 자동으로 무시합니다.</p>
+
+        <div class="code-wrap">
+          <button type="button" class="copy-btn" onclick="copyCode('gitignoreCode', this)">복사</button>
+          <pre id="gitignoreCode"># 비밀 키·환경변수 파일 (절대 업로드 금지)
+.env
+.env.local
+secrets.json
+
+# 컴퓨터 임시 파일
+.DS_Store
+Thumbs.db
+
+# 무거운 자동 생성 폴더
+node_modules/
+dist/</pre>
+        </div>
+
+        <div class="checklist">
+          <label class="check-item"><input type="checkbox" class="task-check" onchange="updateBar()"> <span><code>.env</code>와 API 키는 공개 저장소에 올리지 않아야 함을 확인했다.</span></label>
+          <label class="check-item"><input type="checkbox" class="task-check" onchange="updateBar()"> <span><code>.gitignore</code> 파일의 역할을 이해했다.</span></label>
+        </div>
+
+        <div class="nav-footer">
+          <a href="#step-2" class="btn" onclick="openStep(2); return false;">← 이전</a>
+          <a href="#step-4" class="btn btn-primary" onclick="openStep(4); return false;">다음 단계 →</a>
+        </div>
+      </section>
+
+      <!-- STEP 4 -->
+      <section class="step-card" id="step-4">
+        <span class="badge blue">4단계 · 자동화 로봇</span>
+        <h2>GitHub Actions로 자동 배포(CI/CD) 맛보기</h2>
+        <p class="lead">저장소에 <code>.github/workflows/deploy.yml</code> 파일을 두면, 코드를 Push 할 때마다 GitHub의 무료 로봇이 <strong>알아서 배포를 실행</strong>합니다.</p>
+
+        <div class="code-wrap">
+          <button type="button" class="copy-btn" onclick="copyCode('actionCode', this)">복사</button>
+          <pre id="actionCode">name: Deploy static site to Pages
+
+on:
+  push:
+    branches: ["main"]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'
+      - id: deployment
+        uses: actions/deploy-pages@v4</pre>
+        </div>
+
+        <div class="callout">
+          <strong>적용 방법:</strong> 저장소 상단 <strong>Settings → Pages → Build and deployment → Source</strong>를 <code>GitHub Actions</code>로 바꾼 뒤 위 파일을 올리면 동작합니다.
+        </div>
+
+        <div class="checklist">
+          <label class="check-item"><input type="checkbox" class="task-check" onchange="updateBar()"> <span>GitHub Actions 워크플로우 파일의 위치(<code>.github/workflows/</code>)를 알았다.</span></label>
+        </div>
+
+        <div class="nav-footer">
+          <a href="#step-3" class="btn" onclick="openStep(3); return false;">← 이전</a>
+          <a href="#step-5" class="btn btn-primary" onclick="openStep(5); return false;">다음 단계 →</a>
+        </div>
+      </section>
+
+      <!-- STEP 5 -->
+      <section class="step-card" id="step-5">
+        <span class="badge">5단계 · 브랜딩</span>
+        <h2>커스텀 도메인(나만의 주소) 연결하기</h2>
+        <p class="lead">가비아, 후이즈, Cloudflare 등에서 구매한 도메인을 GitHub Pages에 무료 HTTPS(자물쇠)와 함께 연결할 수 있습니다.</p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>유형 (Type)</th>
+              <th>호스트 (Host)</th>
+              <th>값 / IP (Value)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>A 레코드</td>
+              <td>@</td>
+              <td>185.199.108.153 ~ 111.153 (4개)</td>
+            </tr>
+            <tr>
+              <td>CNAME</td>
+              <td>www</td>
+              <td><code>내아이디.github.io</code></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <ol>
+          <li>도메인 구매 사이트의 <strong>DNS 관리</strong> 메뉴에 위 A 레코드와 CNAME을 입력합니다.</li>
+          <li>GitHub 저장소 <strong>Settings → Pages → Custom domain</strong>에 내 도메인을 입력하고 <strong>Save</strong>합니다.</li>
+          <li>연결이 확인되면 아래 <strong>Enforce HTTPS</strong>에 체크해 보안 자물쇠를 켭니다.</li>
+        </ol>
+
+        <div class="checklist">
+          <label class="check-item"><input type="checkbox" class="task-check" onchange="updateBar()"> <span>DNS 설정과 Custom domain 연결 흐름을 이해했다.</span></label>
+        </div>
+
+        <div class="nav-footer">
+          <a href="#step-4" class="btn" onclick="openStep(4); return false;">← 이전</a>
+          <a href="#step-6" class="btn btn-primary" onclick="openStep(6); return false;">다음 단계 →</a>
+        </div>
+      </section>
+
+      <!-- STEP 6 -->
+      <section class="step-card" id="step-6">
+        <span class="badge">6단계 · 운영 관리</span>
+        <h2>Issues(할 일 메모) &amp; Releases(버전 배포)</h2>
+        <p class="lead">프로젝트가 커지면 내 머릿속 대신 GitHub 자체 관리 도구를 활용해 보세요.</p>
+
+        <div class="grid-2">
+          <div class="info-box">
+            <strong>Issues (이슈 트래커)</strong>
+            "모바일에서 버튼이 작다", "다크모드 추가하기" 같은 <b>버그·아이디어 메모장</b>입니다. 해결되면 <code>Close issue</code>로 닫습니다.
+          </div>
+          <div class="info-box">
+            <strong>Releases (릴리즈)</strong>
+            <code>v1.0.0</code>, <code>v1.1.0</code>처럼 의미 있는 시점에 꼬리표(Tag)를 달고, 변경 사항을 기록해 공식 배포본을 남깁니다.
+          </div>
+        </div>
+
+        <div class="checklist">
+          <label class="check-item"><input type="checkbox" class="task-check" onchange="updateBar()"> <span>Issues로 할 일을 기록하고 Releases로 버전을 남기는 개념을 이해했다.</span></label>
+        </div>
+
+        <div class="nav-footer">
+          <a href="#step-5" class="btn" onclick="openStep(5); return false;">← 이전</a>
+          <a href="#step-7" class="btn btn-primary" onclick="openStep(7); return false;">다음 단계 →</a>
+        </div>
+      </section>
+
+      <!-- STEP 7 -->
+      <section class="step-card" id="step-7">
+        <span class="badge blue">최종 완료</span>
+        <h2>GitHub 마스터(Level 1 ~ 3) 최종 체크리스트</h2>
+        <p class="lead">비개발자 입문에서 시작해 로컬 연동·보안·자동화·도메인까지 전 과정을 완주하셨습니다!</p>
+
+        <div class="checklist" style="border-top:none; padding-top:0; margin-top:10px;">
+          <label class="check-item"><input type="checkbox" class="task-check" onchange="updateBar()"> <span><b>Level 1:</b> 저장소를 만들고 <code>index.html</code>을 GitHub Pages로 배포할 수 있다.</span></label>
+          <label class="check-item"><input type="checkbox" class="task-check" onchange="updateBar()"> <span><b>Level 2:</b> 폴더 구조화, History 복구, Branch·PR, README, OG 태그를 다룰 수 있다.</span></label>
+          <label class="check-item"><input type="checkbox" class="task-check" onchange="updateBar()"> <span><b>Level 3:</b> GitHub Desktop/VS Code 연동, <code>.gitignore</code> 보안, Actions 자동화, 도메인 연결을 이해했다.</span></label>
+        </div>
+
+        <div class="callout blue">
+          축하합니다! 이제 어떤 아이디어든 AI와 함께 코드로 만든 뒤, 안전하고 빠르게 전 세계에 공개할 수 있습니다.
+        </div>
+
+        <div class="nav-footer">
+          <a href="#step-6" class="btn" onclick="openStep(6); return false;">← 이전</a>
+          <span class="btn btn-primary disabled">마스터 완료 🏆</span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    function openStep(n) {
+      var cards = document.getElementsByClassName('step-card');
+      var links = document.getElementsByClassName('nav-link');
+      for (var i = 0; i < cards.length; i++) {
+        cards[i].classList.remove('active');
+        links[i].classList.remove('active');
+      }
+      var target = document.getElementById('step-' + n);
+      if (target) target.classList.add('active');
+      if (links[n]) links[n].classList.add('active');
+      window.scrollTo(0, 0);
+    }
+
+    function updateBar() {
+      var checks = document.getElementsByClassName('task-check');
+      var done = 0;
+      for (var i = 0; i < checks.length; i++) {
+        if (checks[i].checked) done++;
+      }
+      var pct = checks.length ? Math.round((done / checks.length) * 100) : 0;
+      document.getElementById('progressText').textContent = pct + '%';
+      document.getElementById('progressFill').style.width = pct + '%';
+    }
+
+    function copyCode(id, btn) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      var ta = document.createElement('textarea');
+      ta.value = el.textContent;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        btn.textContent = '복사됨!';
+      } catch (e) {
+        btn.textContent = '직접 복사';
+      }
+      document.body.removeChild(ta);
+      setTimeout(function() { btn.textContent = '복사'; }, 1500);
+    }
+  </script>
+</body>
+</html>

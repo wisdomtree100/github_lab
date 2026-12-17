@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GitHub 초보자 실습 랩 — 내 HTML을 웹사이트로 띄우기</title>
+  <style>
+    :root {
+      --bg: #f4f7f5;
+      --surface: #ffffff;
+      --text: #161f1a;
+      --muted: #526158;
+      --line: #d8e2dc;
+      --brand: #1d7e28;
+      --brand-light: #e7f6ea;
+      --brand-bright: #22c026;
+      --code-bg: #111914;
+      --code-text: #eaf5ec;
+      --shadow: 0 8px 24px rgba(17, 29, 22, 0.06);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      min-height: 100vh;
+    }
+
+    /* 좌측 사이드바 */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      background: var(--surface);
+      border-right: 1px solid var(--line);
+      padding: 24px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      overflow-y: auto;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: var(--brand);
+    }
+
+    .brand-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--brand-bright);
+    }
+
+    .progress-box {
+      background: var(--brand-light);
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid #ccead2;
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--brand);
+      margin-bottom: 8px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #d2ebd7;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--brand-bright);
+      transition: width 0.25s ease;
+    }
+
+    .nav-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+
+    .nav-btn:hover {
+      background: #f0f5f2;
+      color: var(--text);
+    }
+
+    .nav-btn.active {
+      background: var(--brand-light);
+      color: var(--brand);
+      border-color: #bfe4c6;
+    }
+
+    .nav-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: #e5ece8;
+      font-size: 0.78rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .nav-btn.active .nav-num {
+      background: var(--brand);
+      color: #fff;
+    }
+
+    /* 우측 본문 */
+    .main {
+      padding: 36px 40px 80px;
+      max-width: 900px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .step-card {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 36px;
+      box-shadow: var(--shadow);
+    }
+
+    .step-card.active {
+      display: block;
+      animation: fadeIn 0.25s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .badge {
+      display: inline-block;
+      background: var(--brand-light);
+      color: var(--brand);
+      font-size: 0.82rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 99px;
+      margin-bottom: 12px;
+    }
+
+    h1, h2 {
+      margin: 0 0 14px;
+      line-height: 1.3;
+    }
+
+    h1 { font-size: 1.8rem; }
+    h2 { font-size: 1.45rem; }
+
+    p.lead {
+      font-size: 1.05rem;
+      color: var(--muted);
+      margin-top: 0;
+    }
+
+    .analogy-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin: 22px 0;
+    }
+
+    .analogy-item {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      background: #fafcfb;
+    }
+
+    .analogy-item strong {
+      display: block;
+      color: var(--brand);
+      margin-bottom: 6px;
+      font-size: 1rem;
+    }
+
+    .callout {
+      background: var(--brand-light);
+      border-left: 4px solid var(--brand);
+      padding: 14px 18px;
+      border-radius: 8px;
+      margin: 20px 0;
+      font-size: 0.95rem;
+    }
+
+    .code-wrap {
+      position: relative;
+      background: var(--code-bg);
+      color: var(--code-text);
+      border-radius: 12px;
+      padding: 18px;
+      margin: 18px 0;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.9rem;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: #2b3d32;
+      color: #fff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover { background: var(--brand); }
+
+    .checklist {
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px dashed var(--line);
+    }
+
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .check-item:hover { background: #f4f8f5; }
+
+    .check-item input {
+      width: 18px;
+      height: 18px;
+      margin-top: 3px;
+      accent-color: var(--brand);
+      cursor: pointer;
+    }
+
+    .nav-footer {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 28px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+    }
+
+    .btn {
+      padding: 11px 20px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--brand);
+      color: #fff;
+      border-color: var(--brand);
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* 모바일 대응 */
+    @media (max-width: 860px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--line);
+      }
+      .main { padding: 20px 16px 60px; }
+      .step-card { padding: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>GitHub 초보자 실습 랩</span>
+      </div>
+
+      <div class="progress-box">
+        <div class="progress-label">
+          <span>실습 진행률</span>
+          <span id="progressText">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+
+      <ul class="nav-list" id="navList">
+        <li><button class="nav-btn active" data-step="0"><span class="nav-num">0</span>GitHub, 왜 쓰는가?</button></li>
+        <li><button class="nav-btn" data-step="1"><span class="nav-num">1</span>핵심 용어 3가지</button></li>
+        <li><button class="nav-btn" data-step="2"><span class="nav-num">2</span>새 저장소(폴더) 만들기</button></li>
+        <li><button class="nav-btn" data-step="3"><span class="nav-num">3</span>index.html 파일 올리기</button></li>
+        <li><button class="nav-btn" data-step="4"><span class="nav-num">4</span>GitHub Pages로 배포하기</button></li>
+        <li><button class="nav-btn" data-step="5"><span class="nav-num">5</span>주소 확인 & 공유하기</button></li>
+        <li><button class="nav-btn" data-step="6"><span class="nav-num">6</span>내용 수정 & 업데이트</button></li>
+        <li><button class="nav-btn" data-step="7"><span class="nav-num">7</span>안 열릴 때 점검표</button></li>
+      </ul>
+    </aside>
+
+    <main class="main">
+      <!-- STEP 0 -->
+      <section class="step-card active" data-step="0">
+        <span class="badge">시작하기</span>
+        <h1>GitHub, 비개발자가 왜 쓰나요?</h1>
+        <p class="lead">AI가 만들어준 HTML 코드(게임, 테스트, 소개 페이지)를 <strong>로그인 없이 누구나 볼 수 있는 무료 웹사이트 주소</strong>로 바꾸는 가장 쉬운 도구이기 때문입니다.</p>
+
+        <div class="analogy-grid">
+          <div class="analogy-item">
+            <strong>구글 드라이브와 비슷한 점</strong>
+            내 파일(코드)을 인터넷에 안전하게 저장하고, 언제든 다시 꺼내거나 수정할 수 있습니다.
+          </div>
+          <div class="analogy-item">
+            <strong>구글 드라이브와 다른 점</strong>
+            저장한 HTML 파일을 클릭 한 번으로 <strong>실제 작동하는 웹사이트(URL)</strong>로 무료 배포해 줍니다.
+          </div>
+          <div class="analogy-item">
+            <strong>이 실습의 목표</strong>
+            오늘 딱 10분만 따라 하면 <code>내아이디.github.io/프로젝트명</code> 주소를 직접 만들 수 있습니다.
+          </div>
+        </div>
+
+        <div class="callout">
+          <strong>Tip:</strong> 오른쪽 하단의 <b>다음 단계</b> 버튼을 누르며 한 단계씩 체크박스를 채워보세요. 모든 체크박스는 자동으로 진행률에 반영됩니다.
+        </div>
+
+        <div class="nav-footer">
+          <button class="btn" disabled>이전</button>
+          <button class="btn btn-primary next-btn">다음 단계 →</button>
+        </div>
+      </section>
+
+      <!-- STEP 1 -->
+      <section class="step-card" data-step="1">
+        <span class="badge">1단계 · 개념 이해</span>
+        <h2>딱 3개 용어만 알면 끝납니다</h2>
+        <p class="lead">어려운 개발 용어는 빼고, 일상 비유로 3가지만 기억하세요.</p>
+
+        <div class="analogy-grid">
+          <div class="analogy-item">
+            <strong>1. Repository (저장소)</strong>
+            = 프로젝트별 <b>'새 폴더'</b>입니다.<br>예: 테트리스 폴더, 타로 앱 폴더
+          </div>
+          <div class="analogy-item">
+            <strong>2. Commit (커밋)</strong>
+            = <b>'최종 저장하기'</b> 버튼입니다.<br>파일을 올리거나 고친 뒤 꼭 눌러야 반영됩니다.
+          </div>
+          <div class="analogy-item">
+            <strong>3. GitHub Pages (페이지스)</strong>
+            = 폴더 안의 파일을 <b>'인터넷 주소로 열어주는 스위치'</b>입니다.
+          </div>
+        </div>
+
+        <div class="checklist">
+          <label class="check-item"><input type="checkbox" class="task-check"> <span>저장소(Repository)가 프로젝트 폴더라는 걸 이해했다.</span></label>
+          <label class="check-item"><input type="checkbox" class="task-check"> <span>파일을 올린 뒤 꼭 Commit(저장)을 눌러야 한다는 걸 알았다.</span></label>
+        </div>
+
+        <div class="nav-footer">
+          <button class="btn prev-btn">← 이전</button>
+          <button class="btn btn-primary next-btn">다음 단계 →</button>
+        </div>
+      </section>
+
+      <!-- STEP 2 -->
+      <section class="step-card" data-step="2">
+        <span class="badge">2단계 · 실습</span>
+        <h2>새 저장소(Repository) 만들기</h2>
+        <p class="lead">GitHub에 로그인한 뒤, 웹페이지를 담을 새 폴더를 만듭니다.</p>
+
+        <ol>
+          <li>우측 상단의 <strong>+ 버튼 → New repository</strong>를 클릭합니다.</li>
+          <li><strong>Repository name</strong>에 영문 소문자와 숫자, 하이픈(-)만 사용해 이름을 적습니다. (예: <code>my-first-page</code>)</li>
+          <li><strong>Public(공개)</strong>이 선택되어 있는지 꼭 확인합니다. (그래야 무료로 웹사이트를 띄울 수 있습니다.)</li>
+          <li>맨 아래 초록색 <strong>Create repository</strong> 버튼을 누릅니다.</li>
+        </ol>
+
+        <div class="checklist">
+          <label class="check-item"><input type="checkbox" class="task-check"> <span>영문으로 저장소 이름을 정했다.</span></label>
+          <label class="check-item"><input type="checkbox" class="task-check"> <span>Public(공개)으로 새 저장소를 생성했다.</span></label>
+        </div>
+
+        <div class="nav-footer">
+          <button class="btn prev-btn">← 이전</button>
+          <button class="btn btn-primary next-btn">다음 단계 →</button>
+        </div>
+      </section>
+
+      <!-- STEP 3 -->
+      <section class="step-card" data-step="3">
+        <span class="badge">3단계 · 실습</span>
+        <h2><code>index.html</code> 파일 올리기</h2>
+        <p class="lead">파일 이름은 반드시 소문자 <strong><code>index.html</code></strong>이어야 첫 화면으로 열립니다.</p>
+
+        <ol>
+          <li>방금 만든 저장소 화면에서 <strong>creating a new file</strong> 링크를 클릭합니다.</li>
+          <li>파일 이름 칸에 <code>index.html</code>을 정확히 입력합니다.</li>
+          <li>아래 테스트용 코드를 복사해 붙여넣거나, 가지고 있는 HTML 코드를 붙여넣습니다.</li>
+          <li>우측 상단 <strong>Commit changes...</strong> 초록색 버튼을 두 번 눌러 저장합니다.</li>
+        </ol>
+
+        <div class="code-wrap">
+          <button class="copy-btn" data-target="sampleCode">복사</button>
+          <pre id="sampleCode">&lt;!doctype html&gt;
+&lt;html lang="ko"&gt;
+&lt;head&gt;
+  &lt;meta charset="utf-8"&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;
+  &lt;title&gt;나의 첫 GitHub 웹페이지&lt;/title&gt;
+&lt;/head&gt;
+&lt;body style="font-family:sans-serif; text-align:center; padding:60px 20px;"&gt;
+  &lt;h1 style="color:#1d7e28;"&gt;성공했습니다! 🎉&lt;/h1&gt;
+  &lt;p&gt;GitHub Pages로 무료 웹사이트를 직접 만들었어요.&lt;/p&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre>
+        </div>
+
+        <div class="checklist">
+          <label class="check-item"><input type="checkbox" class="task-check"> <span>파일 이름을 정확히 <code>index.html</code>로 만들었다.</span></label>
+          <label class="check-item"><input type="checkbox" class="task-check"> <span>Commit changes 버튼으로 저장을 완료했다.</span></label>
+        </div>
+
+        <div class="nav-footer">
+          <button class="btn prev-btn">← 이전</button>
+          <button class="btn btn-primary next-btn">다음 단계 →</button>
+        </div>
+      </section>
+
+      <!-- STEP 4 -->
+      <section class="step-card" data-step="4">
+        <span class="badge">4단계 · 배포</span>
+        <h2>GitHub Pages 스위치 켜기</h2>
+        <p class="lead">이제 저장소 안의 <code>index.html</code>을 실제 인터넷 주소로 연결합니다.</p>
+
+        <ol>
+          <li>저장소 상단 메뉴에서 <strong>Settings (설정)</strong> 탭을 클릭합니다.</li>
+          <li>왼쪽 사이드바에서 <strong>Pages</strong>를 클릭합니다.</li>
+          <li><strong>Build and deployment → Branch</strong> 아래에서 <code>None</code>을 눌러 <strong><code>main</code></strong>으로 바꿉니다.</li>
+          <li>오른쪽 옆의 <strong>Save</strong> 버튼을 누릅니다.</li>
+        </ol>
+
+        <div class="callout">
+          <strong>잠깐 기다려 주세요!</strong> Save를 누른 뒤 실제 웹사이트가 만들어지는 데 <strong>약 1~2분</strong> 정도 걸립니다. 상단 <b>Actions</b> 탭에서 초록색 체크 표시(✓)가 뜨면 완료입니다.
+        </div>
+
+        <div class="checklist">
+          <label class="check-item"><input type="checkbox" class="task-check"> <span>Settings → Pages에서 Branch를 <code>main</code>으로 변경하고 Save 했다.</span></label>
+        </div>
+
+        <div class="nav-footer">
+          <button class="btn prev-btn">← 이전</button>
+          <button class="btn btn-primary next-btn">다음 단계 →</button>
+        </div>
+      </section>
+
+      <!-- STEP 5 -->
+      <section class="step-card" data-step="5">
+        <span class="badge">5단계 · 완성</span>
+        <h2>내 사이트 주소 확인 & 공유하기</h2>
+        <p class="lead">1~2분 뒤 <strong>Settings → Pages</strong> 화면을 새로고침(F5)하면 상단에 내 웹사이트 주소가 나타납니다.</p>
+
+        <div class="code-wrap">
+          <pre>https://내아이디.github.io/저장소이름/</pre>
+        </div>
+
+        <ul>
+          <li><strong>로그인 불필요:</strong> 카카오톡으로 친구나 지인에게 보내면 누구나 바로 열 수 있습니다.</li>
+          <li><strong>모바일 확인:</strong> 스마트폰 브라우저에서도 잘 보이는지 꼭 한 번 눌러서 확인하세요.</li>
+        </ul>
+
+        <div class="checklist">
+          <label class="check-item"><input type="checkbox" class="task-check"> <span>브라우저에서 내 웹사이트가 정상적으로 열리는 걸 확인했다.</span></label>
+        </div>
+
+        <div class="nav-footer">
+          <button class="btn prev-btn">← 이전</button>
+          <button class="btn btn-primary next-btn">다음 단계 →</button>
+        </div>
+      </section>
+
+      <!-- STEP 6 -->
+      <section class="step-card" data-step="6">
+        <span class="badge">6단계 · 관리</span>
+        <h2>내용을 수정하고 업데이트하는 법</h2>
+        <p class="lead">오타를 고치거나 디자인을 바꿀 때 새 저장소를 만들 필요가 없습니다.</p>
+
+        <ol>
+          <li>저장소에서 <code>index.html</code> 파일을 클릭합니다.</li>
+          <li>우측 상단의 <strong>연필 아이콘(Edit this file)</strong>을 누릅니다.</li>
+          <li>원하는 내용을 고치거나 새 코드로 덮어쓴 뒤, <strong>Commit changes...</strong>를 누릅니다.</li>
+          <li>약 1분 뒤 사이트를 새로고침하면 바뀐 내용이 반영됩니다.</li>
+        </ol>
+
+        <div class="checklist">
+          <label class="check-item"><input type="checkbox" class="task-check"> <span>연필 아이콘으로 기존 파일을 수정하는 방법을 알았다.</span></label>
+        </div>
+
+        <div class="nav-footer">
+          <button class="btn prev-btn">← 이전</button>
+          <button class="btn btn-primary next-btn">다음 단계 →</button>
+        </div>
+      </section>
+
+      <!-- STEP 7 -->
+      <section class="step-card" data-step="7">
+        <span class="badge">7단계 · 문제 해결</span>
+        <h2>안 열릴 때(404 오류) 빠르게 점검하기</h2>
+        <p class="lead">사이트가 보이지 않는다면 아래 4가지 중 하나만 고치면 대부분 바로 해결됩니다.</p>
+
+        <div class="checklist" style="border-top:none; padding-top:0; margin-top:10px;">
+          <label class="check-item"><input type="checkbox" class="task-check"> <span>파일 이름이 <code>Index.html</code>이나 <code>test.html</code>이 아니라 소문자 <strong><code>index.html</code></strong>인가요?</span></label>
+          <label class="check-item"><input type="checkbox" class="task-check"> <span>저장소가 Private(비공개)이 아니라 <strong>Public(공개)</strong>인가요?</span></label>
+          <label class="check-item"><input type="checkbox" class="task-check"> <span><strong>Settings → Pages</strong>에서 Branch가 <code>main</code>으로 저장되어 있나요?</span></label>
+          <label class="check-item"><input type="checkbox" class="task-check"> <span>저장 후 <strong>Actions</strong> 탭의 빌드 작업이 끝났나요? (1~2분 대기 후 새로고침)</span></label>
+        </div>
+
+        <div class="callout">
+          수고하셨습니다! 이제 AI와 함께 만든 어떤 HTML 파일도 같은 순서로 손쉽게 웹사이트로 만들 수 있습니다.
+        </div>
+
+        <div class="nav-footer">
+          <button class="btn prev-btn">← 이전</button>
+          <button class="btn btn-primary" disabled>실습 완료 🎉</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const navBtns = document.querySelectorAll('.nav-btn');
+    const cards = document.querySelectorAll('.step-card');
+    const checks = document.querySelectorAll('.task-check');
+    const progressText = document.getElementById('progressText');
+    const progressFill = document.getElementById('progressFill');
+    let currentStep = 0;
+
+    function goToStep(step) {
+      currentStep = step;
+      navBtns.forEach(btn => btn.classList.toggle('active', Number(btn.dataset.step) === step));
+      cards.forEach(card => card.classList.toggle('active', Number(card.dataset.step) === step));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    navBtns.forEach(btn => {
+      btn.addEventListener('click', () => goToStep(Number(btn.dataset.step)));
+    });
+
+    document.querySelectorAll('.next-btn').forEach(btn => {
+      btn.addEventListener('click', () => goToStep(currentStep + 1));
+    });
+
+    document.querySelectorAll('.prev-btn').forEach(btn => {
+      btn.addEventListener('click', () => goToStep(currentStep - 1));
+    });
+
+    function updateProgress() {
+      const total = checks.length;
+      const done = Array.from(checks).filter(c => c.checked).length;
+      const pct = Math.round((done / total) * 100);
+      progressText.textContent = pct + '%';
+      progressFill.style.width = pct + '%';
+    }
+
+    checks.forEach(c => c.addEventListener('change', updateProgress));
+
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const target = document.getElementById(btn.dataset.target);
+        if (!target) return;
+        await navigator.clipboard.writeText(target.textContent);
+        const old = btn.textContent;
+        btn.textContent = '복사됨!';
+        setTimeout(() => (btn.textContent = old), 1500);
+      });
+    });
+  </script>
+</body>
+</html>

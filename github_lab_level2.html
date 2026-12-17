@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GitHub 실전 확장 랩 (Level 2) — 관리·협업·공유 마스터</title>
+  <style>
+    :root {
+      --bg: #f3f6f4;
+      --surface: #ffffff;
+      --text: #141e18;
+      --muted: #4f5f55;
+      --line: #d4dfd8;
+      --brand: #156d2a;
+      --brand-light: #e5f5e9;
+      --brand-bright: #22c026;
+      --accent: #0e5a8a;
+      --accent-light: #e6f2fa;
+      --code-bg: #101813;
+      --code-text: #eaf5ec;
+      --shadow: 0 8px 24px rgba(17, 29, 22, 0.06);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 290px 1fr;
+      min-height: 100vh;
+    }
+
+    /* 좌측 사이드바 (이전 레이아웃 복원) */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      background: var(--surface);
+      border-right: 1px solid var(--line);
+      padding: 24px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      overflow-y: auto;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .brand-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: var(--brand);
+    }
+
+    .brand-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--brand-bright);
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+      padding-left: 19px;
+    }
+
+    .progress-box {
+      background: var(--brand-light);
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid #c6e6cd;
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--brand);
+      margin-bottom: 8px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #cce7d2;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--brand-bright);
+      transition: width 0.25s ease;
+    }
+
+    .nav-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .nav-link {
+      width: 100%;
+      text-align: left;
+      text-decoration: none;
+      background: transparent;
+      border: 1px solid transparent;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+
+    .nav-link:hover {
+      background: #eff4f1;
+      color: var(--text);
+    }
+
+    .nav-link.active {
+      background: var(--brand-light);
+      color: var(--brand);
+      border-color: #b7e0bf;
+    }
+
+    .nav-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: #e3ebe6;
+      font-size: 0.78rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .nav-link.active .nav-num {
+      background: var(--brand);
+      color: #fff;
+    }
+
+    /* 우측 본문 */
+    .main {
+      padding: 36px 40px 80px;
+      max-width: 920px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .step-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 36px;
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+      display: none;
+    }
+
+    /* JS가 켜져 있을 때는 .active, JS가 꺼져 있어도 :target으로 이동 가능! */
+    .step-card.active,
+    .step-card:target {
+      display: block;
+    }
+
+    .badge {
+      display: inline-block;
+      background: var(--brand-light);
+      color: var(--brand);
+      font-size: 0.8rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 99px;
+      margin-bottom: 12px;
+    }
+
+    .badge.blue {
+      background: var(--accent-light);
+      color: var(--accent);
+    }
+
+    h1, h2 { margin: 0 0 12px; line-height: 1.3; }
+    h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.4rem; }
+
+    p.lead {
+      font-size: 1.02rem;
+      color: var(--muted);
+      margin-top: 0;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin: 18px 0;
+    }
+
+    .info-box {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      background: #f9fbfa;
+    }
+
+    .info-box strong {
+      display: block;
+      color: var(--brand);
+      margin-bottom: 6px;
+    }
+
+    .callout {
+      background: var(--brand-light);
+      border-left: 4px solid var(--brand);
+      padding: 14px 18px;
+      border-radius: 8px;
+      margin: 20px 0;
+      font-size: 0.94rem;
+    }
+
+    .callout.blue {
+      background: var(--accent-light);
+      border-left-color: var(--accent);
+    }
+
+    .code-wrap {
+      position: relative;
+      background: var(--code-bg);
+      color: var(--code-text);
+      border-radius: 12px;
+      padding: 18px;
+      margin: 16px 0;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88rem;
+      line-height: 1.55;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: #2b3d32;
+      color: #fff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover { background: var(--brand); }
+
+    .tree {
+      background: #f6f9f7;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px 20px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.9rem;
+      white-space: pre;
+      overflow-x: auto;
+      margin: 16px 0;
+    }
+
+    .checklist {
+      margin-top: 24px;
+      padding-top: 18px;
+      border-top: 1px dashed var(--line);
+    }
+
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .check-item:hover { background: #f3f7f4; }
+
+    .check-item input {
+      width: 18px;
+      height: 18px;
+      margin-top: 3px;
+      accent-color: var(--brand);
+      cursor: pointer;
+    }
+
+    .nav-footer {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 28px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+    }
+
+    .btn {
+      display: inline-block;
+      text-decoration: none;
+      padding: 11px 20px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--brand);
+      color: #fff;
+      border-color: var(--brand);
+    }
+
+    .btn.disabled {
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    @media (max-width: 860px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--line);
+      }
+      .main { padding: 20px 16px 60px; }
+      .step-card { padding: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-top">
+          <span class="brand-dot"></span>
+          <span>GitHub 실전 확장 랩</span>
+        </div>
+        <div class="brand-sub">Level 2 · 파일 관리·복구·브랜치·공유</div>
+      </div>
+
+      <div class="progress-box">
+        <div class="progress-label">
+          <span>Level 2 진행률</span>
+          <span id="progressText">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+
+      <ul class="nav-list">
+        <li><a href="#step-0" class="nav-link active" onclick="openStep(0); return false;"><span class="nav-num">0</span>Level 2에서 배울 것</a></li>
+        <li><a href="#step-1" class="nav-link" onclick="openStep(1); return false;"><span class="nav-num">1</span>폴더 나누기 &amp; 다중 업로드</a></li>
+        <li><a href="#step-2" class="nav-link" onclick="openStep(2); return false;"><span class="nav-num">2</span>History &amp; 이전 버전 복구</a></li>
+        <li><a href="#step-3" class="nav-link" onclick="openStep(3); return false;"><span class="nav-num">3</span>Branch(실험실)로 안전 수정</a></li>
+        <li><a href="#step-4" class="nav-link" onclick="openStep(4); return false;"><span class="nav-num">4</span>Pull Request로 합치기</a></li>
+        <li><a href="#step-5" class="nav-link" onclick="openStep(5); return false;"><span class="nav-num">5</span>README.md 프로젝트 간판</a></li>
+        <li><a href="#step-6" class="nav-link" onclick="openStep(6); return false;"><span class="nav-num">6</span>카톡 공유 썸네일(OG 태그)</a></li>
+        <li><a href="#step-7" class="nav-link" onclick="openStep(7); return false;"><span class="nav-num">7</span>캐시·수정 미반영 해결법</a></li>
+      </ul>
+    </aside>
+
+    <main class="main">
+      <!-- STEP 0 -->
+      <section class="step-card active" id="step-0">
+        <span class="badge blue">Level 2 시작</span>
+        <h1>이제 '올리기'를 넘어 '잘 관리하기'로!</h1>
+        <p class="lead">1단계에서 단일 <code>index.html</code>을 웹사이트로 띄워보셨다면, 이제 실전에서 가장 자주 마주치는 <strong>4가지 상황</strong>을 마스터할 차례입니다.</p>
+
+        <div class="grid-2">
+          <div class="info-box">
+            <strong>1. 파일이 많아질 때</strong>
+            이미지, 스타일(CSS), 자바스크립트(JS) 폴더를 깔끔하게 정리하고 한 번에 드래그해서 올립니다.
+          </div>
+          <div class="info-box">
+            <strong>2. 수정하다가 망쳤을 때</strong>
+            GitHub의 <b>타임머신(Commit History)</b> 기능으로 어제 잘 되던 코드로 복구합니다.
+          </div>
+          <div class="info-box">
+            <strong>3. 원본은 두고 실험할 때</strong>
+            <b>Branch(가지)</b>를 하나 따서 새 디자인을 테스트하고, 마음에 들 때만 본판(main)에 합칩니다.
+          </div>
+          <div class="info-box">
+            <strong>4. 카톡 공유할 때 멋지게!</strong>
+            링크만 붙여넣어도 제목·설명·이미지 카드가 뜨도록 <b>Open Graph(OG) 태그</b>를 넣습니다.
+          </div>
+        </div>
+
+        <div class="nav-footer">
+          <span class="btn disabled">이전</span>
+          <a href="#step-1" class="btn btn-primary" onclick="openStep(1); return false;">다음 단계 →</a>
+        </div>
+      </section>
+
+      <!-- STEP 1 -->
+      <section class="step-card" id="step-1">
+        <span class="badge">1단계 · 구조화</span>
+        <h2>폴더 나누기 &amp; 여러 파일 한꺼번에 올리기</h2>
+        <p class="lead">HTML 파일 하나가 1,000줄이 넘어가면 수정하기 어렵습니다. 역할별로 폴더를 나누고 통째로 업로드해 보세요.</p>
+
+        <div class="tree">my-project/
+├── index.html          (첫 화면 뼈대)
+├── css/
+│   └── style.css       (디자인·색상)
+├── js/
+│   └── app.js          (버튼·게임 동작)
+└── images/
+    └── cover.png       (썸네일·사진)</div>
+
+        <ol>
+          <li>내 컴퓨터에서 위처럼 폴더를 정리합니다.</li>
+          <li>GitHub 저장소에서 <strong>Add file → Upload files</strong>를 클릭합니다.</li>
+          <li>내 컴퓨터의 파일과 폴더를 마우스로 끌어다(Drag &amp; Drop) 올려놓습니다.</li>
+          <li>아래에 커밋 메시지(예: <code>이미지 및 CSS 폴더 분리</code>)를 쓰고 <strong>Commit changes</strong>를 누릅니다.</li>
+        </ol>
+
+        <div class="callout">
+          <strong>중요 규칙:</strong> GitHub Pages는 대소문자를 구분합니다. <code>Images/Cover.PNG</code>와 <code>images/cover.png</code>를 다르게 인식하므로 <strong>모두 영문 소문자</strong>로 통일하는 것이 안전합니다.
+        </div>
+
+        <div class="checklist">
+          <label class="check-item"><input type="checkbox" class="task-check" onchange="updateBar()"> <span><code>Add file → Upload files</code> 메뉴 위치를 확인했다.</span></label>
+          <label class="check-item"><input type="checkbox" class="task-check" onchange="updateBar()"> <span>폴더명과 이미지 파일명을 소문자로 통일해야 한다는 걸 알았다.</span></label>
+        </div>
+
+        <div class="nav-footer">
+          <a href="#step-0" class="btn" onclick="openStep(0); return false;">← 이전</a>
+          <a href="#step-2" class="btn btn-primary" onclick="openStep(2); return false;">다음 단계 →</a>
+        </div>
+      </section>
+
+      <!-- STEP 2 -->
+      <section class="step-card" id="step-2">
+        <span class="badge">2단계 · 타임머신</span>
+        <h2>Commit History &amp; 이전 버전으로 복구하기</h2>
+        <p class="lead">코드를 고쳤다가 갑자기 화면이 하얗게 깨졌나요? 당황하지 말고 GitHub의 기록(History)에서 되살릴 수 있습니다.</p>
+
+        <ol>
+          <li>저장소에서 문제가 생긴 파일(예: <code>index.html</code>)을 클릭합니다.</li>
+          <li>우측 상단의 <strong>History (시계 아이콘)</strong> 버튼을 누릅니다.</li>
+          <li>날짜별 저장 기록이 쭉 나옵니다. 잘 작동했던 시점의 제목을 클릭합니다.</li>
+          <li>초록색은 추가된 줄, 빨간색은 삭제된 줄입니다. 우측 상단 <strong>⋯ → View file</strong>을 눌러 예전 전체 코드를 복사합니다.</li>
+          <li>현재 파일의 연필 아이콘(Edit)을 눌러 붙여넣고 <strong>Commit changes</strong>로 저장하면 복구 완료!</li>
+        </ol>
+
+        <div class="callout blue">
+          <strong>꿀팁:</strong> 저장할 때마다 Commit 메시지를 <code>수정</code> 대신 <strong><code>모바일 버튼 크기 확대</code></strong>처럼 구체적으로 적어두면 나중에 타임머신 탈 때 훨씬 찾기 쉽습니다.
+        </div>
+
+        <div class="checklist">
+          <label class="check-item"><input type="checkbox" class="task-check" onchange="updateBar()"> <span>파일 화면에서 History(시계 아이콘)를 눌러 저장 기록을 확인했다.</span></label>
+        </div>
+
+        <div class="nav-footer">
+          <a href="#step-1" class="btn" onclick="openStep(1); return false;">← 이전</a>
+          <a href="#step-3" class="btn btn-primary" onclick="openStep(3); return false;">다음 단계 →</a>
+        </div>
+      </section>
+
+      <!-- STEP 3 -->
+      <section class="step-card" id="step-3">
+        <span class="badge">3단계 · 안전한 실험</span>
+        <h2>Branch(브랜치)로 실험실 만들기</h2>
+        <p class="lead">이미 사람들이 접속 중인 <code>main</code>(운영 버전)을 직접 건드리지 않고, 복사본에서 마음껏 테스트하는 방법입니다.</p>
+
+        <div class="grid-2">
+          <div class="info-box">
+            <strong>main 브랜치</strong>
+            현재 인터넷에 공개된 <b>정식 버전</b>입니다. 항상 잘 작동하는 상태로 유지합니다.
+          </div>
+          <div class="info-box">
+            <strong>test-design 브랜치</strong>
+            새로운 색상이나 기능을 실험하는 <b>임시 작업실</b>입니다. 망가뜨려도 실제 사이트엔 영향이 없습니다.
+          </div>
+        </div>
+
+        <ol>
+          <li>저장소 좌측 상단의 <strong><code>main ▾</code></strong> 드롭다운 버튼을 누릅니다.</li>
+          <li>입력칸에 <code>test-design</code>이라고 치고 <strong>Create branch: test-design from 'main'</strong>을 클릭합니다.</li>
+          <li>이제 상단이 <code>test-design</code>으로 바뀐 상태에서 파일을 자유롭게 수정하고 Commit 해보세요.</li>
+        </ol>
+
+        <div class="checklist">
+          <label class="check-item"><input type="checkbox" class="task-check" onchange="updateBar()"> <span><code>main</code>에서 새 실험용 브랜치(<code>test-design</code>)를 만드는 법을 이해했다.</span></label>
+        </div>
+
+        <div class="nav-footer">
+          <a href="#step-2" class="btn" onclick="openStep(2); return false;">← 이전</a>
+          <a href="#step-4" class="btn btn-primary" onclick="openStep(4); return false;">다음 단계 →</a>
+        </div>
+      </section>
+
+      <!-- STEP 4 -->
+      <section class="step-card" id="step-4">
+        <span class="badge">4단계 · 합치기</span>
+        <h2>Pull Request(PR)로 정식 버전에 합치기</h2>
+        <p class="lead">실험실(<code>test-design</code>)의 수정이 만족스럽다면, 이제 <code>main</code> 정식 버전에 반영(Merge)할 차례입니다.</p>
+
+        <ol>
+          <li>실험 브랜치에 저장하면 상단에 노란색 안내창과 함께 <strong>Compare &amp; pull request</strong> 버튼이 뜹니다. 클릭하세요.</li>
+          <li>변경 내용을 간단히 적고 <strong>Create pull request</strong>를 누릅니다.</li>
+          <li>바뀐 코드를 마지막으로 눈으로 확인한 뒤 초록색 <strong>Merge pull request → Confirm merge</strong>를 누릅니다.</li>
+          <li>합치기가 끝나면 <code>main</code>에 반영되고, 1~2분 뒤 실제 웹사이트가 업데이트됩니다.</li>
+        </ol>
+
+        <div class="checklist">
+          <label class="check-item"><input type="checkbox" class="task-check" onchange="updateBar()"> <span>Branch(실험) → Pull Request(검토) → Merge(합치기) 흐름을 이해했다.</span></label>
+        </div>
+
+        <div class="nav-footer">
+          <a href="#step-3" class="btn" onclick="openStep(3); return false;">← 이전</a>
+          <a href="#step-5" class="btn btn-primary" onclick="openStep(5); return false;">다음 단계 →</a>
+        </div>
+      </section>
+
+      <!-- STEP 5 -->
+      <section class="step-card" id="step-5">
+        <span class="badge">5단계 · 문서화</span>
+        <h2><code>README.md</code>로 프로젝트 간판 달기</h2>
+        <p class="lead">저장소 첫 화면 맨 아래에 깔끔한 소개글과 사이트 바로가기 링크를 달아두면, 나중에 내가 봐도 지인에게 보여줘도 좋습니다.</p>
+
+        <p>저장소에서 <strong>Add file → Create new file</strong>을 누르고 파일 이름을 <code>README.md</code>로 정한 뒤, 아래 템플릿을 복사해 붙여넣어 보세요.</p>
+
+        <div class="code-wrap">
+          <button type="button" class="copy-btn" onclick="copyCode('readmeCode', this)">복사</button>
+          <pre id="readmeCode"># 나의 멋진 웹 프로젝트
+
+간단하게 소개하는 한 줄 설명을 여기에 적습니다.
+
+## 바로가기
+- 웹사이트 열기: https://내아이디.github.io/저장소이름/
+
+## 주요 기능
+- 모바일 및 PC 화면 완벽 대응
+- 로그인 없이 링크만으로 바로 사용 가능
+
+## 업데이트 기록
+- 2026-12: 첫 버전 배포 완료</pre>
+        </div>
+
+        <div class="checklist">
+          <label class="check-item"><input type="checkbox" class="task-check" onchange="updateBar()"> <span><code>README.md</code> 템플릿을 복사하거나 작성해 보았다.</span></label>
+        </div>
+
+        <div class="nav-footer">
+          <a href="#step-4" class="btn" onclick="openStep(4); return false;">← 이전</a>
+          <a href="#step-6" class="btn btn-primary" onclick="openStep(6); return false;">다음 단계 →</a>
+        </div>
+      </section>
+
+      <!-- STEP 6 -->
+      <section class="step-card" id="step-6">
+        <span class="badge blue">6단계 · 공유 디테일</span>
+        <h2>카카오톡 공유 썸네일(Open Graph) 달기</h2>
+        <p class="lead">카톡에 링크를 보냈을 때 밋밋한 주소 대신 <strong>예쁜 제목·설명·대표 이미지 카드</strong>가 뜨게 만드는 코드입니다.</p>
+
+        <p><code>index.html</code>의 <code>&lt;head&gt;</code>와 <code>&lt;/head&gt;</code> 사이에 아래 4줄을 복사해 넣고, 이미지 주소(<code>cover.png</code>)만 업로드한 실제 이미지 경로로 바꿔주세요.</p>
+
+        <div class="code-wrap">
+          <button type="button" class="copy-btn" onclick="copyCode('ogCode', this)">복사</button>
+          <pre id="ogCode">&lt;!-- 카카오톡/SNS 공유용 미리보기(Open Graph) --&gt;
+&lt;meta property="og:title" content="여기에 웹페이지 제목을 적으세요" /&gt;
+&lt;meta property="og:description" content="여기에 한 줄 설명을 적으세요" /&gt;
+&lt;meta property="og:image" content="https://내아이디.github.io/저장소이름/images/cover.png" /&gt;
+&lt;meta property="og:url" content="https://내아이디.github.io/저장소이름/" /&gt;</pre>
+        </div>
+
+        <div class="callout">
+          <strong>이미지 권장 크기:</strong> 가로 <strong>1200px × 세로 630px</strong> 비율(PNG 또는 JPG)로 만들면 카카오톡과 SNS에서 잘리지 않고 선명하게 나옵니다.
+        </div>
+
+        <div class="checklist">
+          <label class="check-item"><input type="checkbox" class="task-check" onchange="updateBar()"> <span><code>&lt;head&gt;</code> 안에 Open Graph 태그 4줄을 넣는 위치를 알았다.</span></label>
+        </div>
+
+        <div class="nav-footer">
+          <a href="#step-5" class="btn" onclick="openStep(5); return false;">← 이전</a>
+          <a href="#step-7" class="btn btn-primary" onclick="openStep(7); return false;">다음 단계 →</a>
+        </div>
+      </section>
+
+      <!-- STEP 7 -->
+      <section class="step-card" id="step-7">
+        <span class="badge">7단계 · 실전 점검</span>
+        <h2>수정했는데 화면이 안 바뀔 때(캐시 해결)</h2>
+        <p class="lead">Commit도 했고 Actions도 초록불인데 예전 화면이 그대로 보인다면, 브라우저나 카톡이 옛날 화면을 기억(캐시)하고 있기 때문입니다.</p>
+
+        <div class="checklist" style="border-top:none; padding-top:0; margin-top:10px;">
+          <label class="check-item"><input type="checkbox" class="task-check" onchange="updateBar()"> <span><strong>PC 브라우저 강력 새로고침:</strong> Windows는 <code>Ctrl + Shift + R</code>, Mac은 <code>Cmd + Shift + R</code></span></label>
+          <label class="check-item"><input type="checkbox" class="task-check" onchange="updateBar()"> <span><strong>CSS/JS 새로 불러오기:</strong> <code>style.css</code> 뒤에 <code>?v=2</code>처럼 버전을 붙여줍니다. (예: <code>style.css?v=2</code>)</span></label>
+          <label class="check-item"><input type="checkbox" class="task-check" onchange="updateBar()"> <span><strong>모바일 확인:</strong> 시크릿 탭(프라이빗 창)으로 링크를 열어 최신 화면이 뜨는지 확인합니다.</span></label>
+          <label class="check-item"><input type="checkbox" class="task-check" onchange="updateBar()"> <span><strong>카톡 썸네일 갱신:</strong> 카톡은 이전 썸네일을 오래 기억하므로, 주소 뒤에 <code>?v=2</code>를 붙여 테스트해 봅니다.</span></label>
+        </div>
+
+        <div class="callout blue">
+          축하합니다! Level 2까지 완료하셨습니다. 이제 여러분은 여러 파일로 구성된 웹 프로젝트를 안전하게 수정·복구·배포하고, SNS 공유까지 깔끔하게 다룰 수 있습니다.
+        </div>
+
+        <div class="nav-footer">
+          <a href="#step-6" class="btn" onclick="openStep(6); return false;">← 이전</a>
+          <span class="btn btn-primary disabled">Level 2 완료 🎉</span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    function openStep(n) {
+      var cards = document.getElementsByClassName('step-card');
+      var links = document.getElementsByClassName('nav-link');
+      for (var i = 0; i < cards.length; i++) {
+        cards[i].classList.remove('active');
+        links[i].classList.remove('active');
+      }
+      var target = document.getElementById('step-' + n);
+      if (target) target.classList.add('active');
+      if (links[n]) links[n].classList.add('active');
+      window.scrollTo(0, 0);
+    }
+
+    function updateBar() {
+      var checks = document.getElementsByClassName('task-check');
+      var done = 0;
+      for (var i = 0; i < checks.length; i++) {
+        if (checks[i].checked) done++;
+      }
+      var pct = checks.length ? Math.round((done / checks.length) * 100) : 0;
+      document.getElementById('progressText').textContent = pct + '%';
+      document.getElementById('progressFill').style.width = pct + '%';
+    }
+
+    function copyCode(id, btn) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      var ta = document.createElement('textarea');
+      ta.value = el.textContent;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        btn.textContent = '복사됨!';
+      } catch (e) {
+        btn.textContent = '직접 복사';
+      }
+      document.body.removeChild(ta);
+      setTimeout(function() { btn.textContent = '복사'; }, 1500);
+    }
+  </script>
+</body>
+</html>
